@@ -1,1 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report Card Comment Generator for Teachers</title>
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#f3f6f8; --card:#ffffff; --ink:#14213d; --muted:#5b6678; --line:#d5dce4;
+  --accent:#0f766e; --accent-ink:#ffffff; --chip:#e6f2f0; --chip-on:#0f766e; --chip-on-ink:#ffffff;
+  --warn-bg:#fff4d6; --warn-ink:#5c4300;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0f1720; --card:#17212c; --ink:#e8eef5; --muted:#9aa8b8; --line:#2b3a4a;
+    --accent:#2dd4bf; --accent-ink:#06201d; --chip:#1d2e3a; --chip-on:#2dd4bf; --chip-on-ink:#06201d;
+    --warn-bg:#3a2f0d; --warn-ink:#ffe7a3;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 40px}
+h1{font:700 1.7rem/1.2 Georgia,"Times New Roman",serif;margin:8px 0 4px}
+h2{font:600 1.05rem/1.3 system-ui,sans-serif;margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 14px;max-width:62ch}
+.notice{background:var(--warn-bg);color:var(--warn-ink);border-radius:8px;padding:10px 14px;margin:0 0 18px;font-size:.93rem}
+.grid{display:grid;gap:16px;grid-template-columns:1fr}
+@media (min-width:860px){.grid{grid-template-columns:1.05fr 1fr;align-items:start}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.row{display:grid;gap:10px;grid-template-columns:1fr 1fr;margin-bottom:12px}
+@media (max-width:520px){.row{grid-template-columns:1fr}}
+label.f{display:block;font-size:.88rem;color:var(--muted);margin-bottom:4px}
+input[type=text],select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+textarea{min-height:200px;resize:vertical;font:1.02rem/1.65 Georgia,"Times New Roman",serif}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+fieldset{border:0;margin:0 0 14px;padding:0}
+legend{font-weight:600;margin-bottom:6px;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{cursor:pointer}
+.chips input{position:absolute;opacity:0;pointer-events:none}
+.chips span{display:inline-block;padding:6px 12px;border-radius:999px;background:var(--chip);border:1px solid var(--line);font-size:.92rem}
+.chips input:checked + span{background:var(--chip-on);color:var(--chip-on-ink);border-color:var(--chip-on)}
+.chips input:focus-visible + span{outline:3px solid var(--accent);outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.meta{color:var(--muted);font-size:.85rem;margin-top:6px}
+#saved{list-style:none;margin:10px 0 0;padding:0}
+#saved li{border-top:1px solid var(--line);padding:8px 0;font-size:.92rem}
+#saved b{display:block}
+#saved button{padding:2px 8px;font-size:.8rem;margin-top:4px}
+.toast{min-height:1.2em;color:var(--accent);font-size:.9rem;margin-top:6px}
+footer{margin-top:26px;color:var(--muted);font-size:.9rem}
+footer a{color:var(--accent)}
+.survey{margin-top:14px;padding:12px 14px;border-left:4px solid var(--accent);background:var(--card);border-radius:0 8px 8px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Report Card Comment Generator</h1>
+  <p class="sub">Choose a few options and get a ready-to-edit comment in seconds. No AI, no account, no sign-up.</p>
+  <div class="notice">Everything runs in your browser. Nothing you type is sent or stored anywhere. Follow your school’s policy on student data, and use a first name or initials only.</div>
 
+  <div class="grid">
+    <section class="card" aria-label="Comment options">
+      <h2>1. Student details</h2>
+      <div class="row">
+        <div><label class="f" for="name">First name (optional)</label><input id="name" type="text" autocomplete="off" placeholder="e.g. Sara"></div>
+        <div><label class="f" for="subject">Subject (optional)</label><input id="subject" type="text" autocomplete="off" placeholder="e.g. Mathematics"></div>
+        <div><label class="f" for="pron">Pronouns</label>
+          <select id="pron"><option value="they">they / them</option><option value="she">she / her</option><option value="he">he / him</option></select></div>
+        <div><label class="f" for="level">Overall level</label>
+          <select id="level"><option value="above">Above expected</option><option value="at" selected>At expected</option><option value="towards">Working towards</option></select></div>
+        <div><label class="f" for="tone">Tone</label>
+          <select id="tone"><option value="warm">Warm</option><option value="formal">Formal</option><option value="concise">Concise</option></select></div>
+      </div>
+
+      <fieldset><legend>2. Strengths</legend><div class="chips" id="strengths"></div></fieldset>
+      <fieldset><legend>3. Areas to grow</legend><div class="chips" id="growth"></div></fieldset>
+      <fieldset><legend>4. Next step</legend><div class="chips" id="steps"></div></fieldset>
+      <div class="btns"><button type="button" id="reset">New student</button></div>
+    </section>
+
+    <section class="card" aria-label="Your comment">
+      <h2>Your comment</h2>
+      <label class="f" for="out">You can edit the text before copying.</label>
+      <textarea id="out" placeholder="Pick a few options on the left and your comment appears here."></textarea>
+      <div class="meta" id="count">0 words · 0 characters</div>
+      <div class="btns">
+        <button type="button" class="primary" id="copy">Copy comment</button>
+        <button type="button" id="regen">Reword</button>
+        <button type="button" id="add">Add to list</button>
+      </div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+      <h2 style="margin-top:14px">Saved comments</h2>
+      <p class="meta" id="emptyList" style="margin:0">Nothing saved yet. Use “Add to list” to collect comments for the whole class.</p>
+      <ul id="saved"></ul>
+      <div class="btns"><button type="button" id="copyAll" hidden>Copy all</button></div>
+    </section>
+  </div>
+
+  <div class="survey">
+    <strong>Help shape better tools for teachers.</strong>
+    Share your experience with educational technology in a short, anonymous survey:
+    <a href="https://docs.google.com/forms/d/e/1FAIpQLSc8qw7UoRZ8CnbyPquBa8KlwpL5EDavZdUVeAUvyJ365Wq-KQ/viewform" target="_blank" rel="noopener">Take the teachers’ survey</a>
+  </div>
+
+  <footer>Made for teachers by Tariq Mehmood | TM Bhinder. Always read and personalise every comment before using it.</footer>
+</div>
+
+<script>
+const PRON = {
+  she:  {they:"she", them:"her", their:"her",   s:"s", es:"es", is:"is",  has:"has"},
+  he:   {they:"he",  them:"him", their:"his",   s:"s", es:"es", is:"is",  has:"has"},
+  they: {they:"they",them:"them",their:"their", s:"",  es:"",   is:"are", has:"have"}
+};
+
+const STRENGTHS = {
+  effort:["{They} put{s} consistent effort into {their} work.","{They} {has} shown real determination and effort this term."],
+  participation:["{They} contribute{s} thoughtfully to class discussions.","{They} {is} an active and willing participant in lessons."],
+  behaviour:["{They} {is} respectful, polite and a positive presence in the classroom.","{They} treat{s} classmates and staff with kindness and respect."],
+  understanding:["{They} {has} a secure understanding of the key concepts covered.","{They} grasp{s} new ideas quickly and apply them well."],
+  independence:["{They} work{s} independently and stay{s} focused on tasks.","{They} {is} confident working without close support."],
+  teamwork:["{They} collaborate{s} well with peers and support{s} others in group work.","{They} {is} a supportive team member who listens to others’ ideas."],
+  creativity:["{They} bring{s} creativity and original ideas to {their} work.","{They} show{s} imagination and curiosity in {their} learning."],
+  presentation:["{They} take{s} pride in the presentation of {their} work.","{Their} work is consistently neat, organised and carefully completed."],
+  progress:["{They} {has} made pleasing progress since the start of the term.","{They} {has} shown clear improvement over the term."]
+};
+const LABEL_S = {effort:"Hard-working",participation:"Participates well",behaviour:"Great behaviour",understanding:"Strong understanding",independence:"Works independently",teamwork:"Good team player",creativity:"Creative",presentation:"Neat presentation",progress:"Good progress"};
+
+const GROWTH = {
+  focus:["{They} would benefit from staying focused for longer periods during lessons.","Maintaining concentration throughout lessons is a key area for {their} growth."],
+  homework:["Completing homework more consistently would support {their} progress.","{They} should aim to hand in homework on time more regularly."],
+  confidence:["{They} {is} encouraged to share ideas more confidently in class.","Building the confidence to contribute in discussions is a goal for {them}."],
+  accuracy:["{They} should take more time to check {their} work for errors.","Careful proofreading and checking would improve the accuracy of {their} work."],
+  detail:["{They} can develop {their} answers by adding more detail and explanation.","Explaining {their} reasoning in more depth would strengthen {their} work."],
+  organisation:["Improving organisation of materials and time would help {them} succeed.","{They} would benefit from keeping {their} books and equipment better organised."],
+  conduct:["{They} {is} working on making positive choices and following classroom expectations.","Self-control during lessons is an area we are developing together."],
+  basics:["{They} would benefit from further practice of core skills.","Regular revision of key topics would help secure {their} understanding."],
+  asking:["{They} {is} learning to ask for help when needed and should do so earlier."]
+};
+const LABEL_G = {focus:"Focus",homework:"Homework",confidence:"Confidence",accuracy:"Accuracy",detail:"More detail",organisation:"Organisation",conduct:"Conduct",basics:"Core skills",asking:"Asking for help"};
+
+const STEPS = {
+  revise:["Over the coming term, regular short revision sessions will help {them} build on this foundation."],
+  reading:["Reading widely at home would further support {their} development."],
+  goal:["Setting a small personal goal each week would help {them} stay motivated."],
+  ask:["{They} should continue to ask questions whenever {they} {is} unsure."],
+  practice:["Practising regularly at home will help {them} make even more progress."],
+  challenge:["{They} {is} ready for extra challenges to stretch {their} learning."]
+};
+const LABEL_N = {revise:"Revise regularly",reading:"Read more",goal:"Set weekly goals",ask:"Ask questions",practice:"Practise at home",challenge:"Extra challenge"};
+
+const LEVEL = {
+  above:"{They} {is} working above the expected level for this stage.",
+  at:"{They} {is} working securely at the expected level.",
+  towards:"{They} {is} working towards the expected level and taking steady steps forward."
+};
+const OPEN = {
+  warm:["{Name} has had a really positive term{subj}.","It has been a pleasure to teach {Name}{subj} this term."],
+  formal:["{Name} has made steady progress this term{subj}.","This report summarises {Name}’s progress{subj} this term."],
+  concise:["{Name} has had a good term{subj}."]
+};
+const CLOSE = {
+  warm:["Well done, and keep up the great work!","I look forward to seeing {them} continue to grow next term."],
+  formal:["Overall, this is a satisfactory report and I anticipate continued progress.","I am confident that {they} will continue to develop in the coming term."],
+  concise:["Keep it up.","Well done."]
+};
+
+const $ = id => document.getElementById(id);
+let seed = Math.floor(Math.random()*1e9);
+let saved = [];
+
+function rng(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+
+function makeChips(id, data, labels, group){
+  const box = $(id);
+  Object.keys(data).forEach(k=>{
+    const l = document.createElement("label");
+    const i = document.createElement("input"); i.type="checkbox"; i.value=k; i.name=group;
+    const s = document.createElement("span"); s.textContent = labels[k];
+    l.append(i,s); box.appendChild(l);
+  });
+}
+makeChips("strengths", STRENGTHS, LABEL_S, "s");
+makeChips("growth", GROWTH, LABEL_G, "g");
+makeChips("steps", STEPS, LABEL_N, "n");
+
+function checked(group){ return [...document.querySelectorAll('input[name="'+group+'"]:checked')].map(x=>x.value); }
+
+function generate(){
+  const r = rng(seed);
+  const pick = arr => arr[Math.floor(r()*arr.length)];
+  const nm = $("name").value.trim();
+  const subjectTxt = $("subject").value.trim();
+  const pr = PRON[$("pron").value];
+  const tone = $("tone").value;
+
+  const fill = t => t.replace(/\{(\w+)\}/g,(m,k)=>{
+    const lk = k.toLowerCase();
+    let v = lk==="name" ? (nm || "this student") : (lk==="subj" ? (subjectTxt ? " in "+subjectTxt : "") : pr[lk]);
+    if(v===undefined) return m;
+    if(v==="") return v;
+    return k[0]===k[0].toUpperCase() ? v[0].toUpperCase()+v.slice(1) : v;
+  });
+
+  let s = checked("s"), g = checked("g"), n = checked("n");
+  if(tone==="concise"){ s = s.slice(0,2); g = g.slice(0,1); n = n.slice(0,1); }
+  if(!s.length && !g.length && !n.length && !nm && !subjectTxt && $("level").value==="at") return "";
+
+  const parts = [fill(pick(OPEN[tone])), fill(LEVEL[$("level").value])];
+  s.forEach(k=>parts.push(fill(pick(STRENGTHS[k]))));
+  g.forEach(k=>parts.push(fill(pick(GROWTH[k]))));
+  n.forEach(k=>parts.push(fill(pick(STEPS[k]))));
+  parts.push(fill(pick(CLOSE[tone])));
+  return parts.join(" ");
+}
+
+function render(){ $("out").value = generate(); updateCount(); }
+
+function updateCount(){
+  const t = $("out").value.trim();
+  const w = t ? t.split(/\s+/).length : 0;
+  $("count").textContent = w + " words · " + $("out").value.length + " characters";
+}
+
+function toast(msg){
+  $("toast").textContent = msg;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(()=>{ $("toast").textContent=""; }, 2500);
+}
+
+async function copyText(text, okMsg){
+  if(!text.trim()){ toast("Nothing to copy yet."); return; }
+  try{
+    await navigator.clipboard.writeText(text);
+    toast(okMsg);
+  }catch(e){
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); toast(okMsg); }catch(err){ toast("Copy failed. Select the text and copy it manually."); }
+    ta.remove();
+  }
+}
+
+function renderSaved(){
+  const ul = $("saved"); ul.textContent = "";
+  saved.forEach((item,idx)=>{
+    const li = document.createElement("li");
+    const b = document.createElement("b"); b.textContent = item.label;
+    const p = document.createElement("span"); p.textContent = item.text;
+    const rm = document.createElement("button"); rm.type="button"; rm.textContent="Remove";
+    rm.addEventListener("click",()=>{ saved.splice(idx,1); renderSaved(); });
+    li.append(b,p,document.createElement("br"),rm); ul.appendChild(li);
+  });
+  $("emptyList").hidden = saved.length>0;
+  $("copyAll").hidden = saved.length===0;
+}
+
+document.querySelector(".grid").addEventListener("input",e=>{ if(e.target.id!=="out") render(); });
+$("out").addEventListener("input",updateCount);
+$("regen").addEventListener("click",()=>{ seed = Math.floor(Math.random()*1e9); render(); toast("Comment reworded."); });
+$("copy").addEventListener("click",()=>copyText($("out").value,"Comment copied."));
+$("add").addEventListener("click",()=>{
+  const text = $("out").value.trim();
+  if(!text){ toast("Create a comment first."); return; }
+  saved.push({label: $("name").value.trim() || ("Student " + (saved.length+1)), text});
+  renderSaved(); toast("Added to your list.");
+});
+$("copyAll").addEventListener("click",()=>copyText(saved.map(x=>x.label+": "+x.text).join("\n\n"),"All comments copied."));
+$("reset").addEventListener("click",()=>{
+  $("name").value=""; $("level").value="at";
+  document.querySelectorAll('.chips input').forEach(i=>i.checked=false);
+  seed = Math.floor(Math.random()*1e9); render(); $("name").focus();
+});
+renderSaved();
+</script>
+</body>
+</html>
